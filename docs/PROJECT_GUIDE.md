@@ -1,8 +1,8 @@
-# AFTERSHOCK Project Guide
+# CATALYX Project Guide
 
 ## Purpose
 
-AFTERSHOCK is a teaching and demonstration environment for reasoning about infrastructure incidents. It turns a small service dependency graph into a repeatable exercise: inject a known fault, observe which services are affected, identify the configured root cause, and practice restoring the system in dependency order.
+CATALYX is a teaching and demonstration environment for reasoning about infrastructure incidents. It turns a small service dependency graph into a repeatable exercise: inject a known fault, observe which services are affected, identify the configured root cause, and practice restoring the system in dependency order.
 
 This project is a simulator, not an operations console. Its component names and incident signals are illustrative. It does not connect to Northstar Commerce, AWS, PostgreSQL, Redis, or any real production system.
 

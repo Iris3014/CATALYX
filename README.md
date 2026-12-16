@@ -1,6 +1,6 @@
-# AFTERSHOCK · Infrastructure Lab
+# CATALYX · Infrastructure Failure Simulator
 
-AFTERSHOCK is a local, deterministic infrastructure failure and recovery simulator for exploring service dependencies, incident impact, and recovery order. It models an eight-component commerce platform and lets you inject one of four predefined incidents, inspect the resulting health cascade, and restore the affected component.
+CATALYX is a local, deterministic infrastructure failure and recovery simulator for exploring service dependencies, incident impact, and recovery order. It models an eight-component commerce platform and lets you inject one of four predefined incidents, inspect the resulting health cascade, and restore the affected component.
 
 The simulator runs entirely in your browser. It has no backend, API keys, cloud connections, or external service calls. The recovery advisor uses local, scenario-specific playbooks; it does not call an AI service.
 

@@ -65,7 +65,7 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <a className="brand" href="#top" aria-label="AFTERSHOCK home"><span className="brand-mark"><Icon name="pulse" size={21} /></span><span>AFTER<span>SHOCK</span><small>INFRASTRUCTURE LAB</small></span></a>
+      <a className="brand" href="#top" aria-label="CATALYX home"><span className="brand-mark"><Icon name="pulse" size={21} /></span><span>CATALYX<small>INFRASTRUCTURE LAB</small></span></a>
       <div className="workspace-label">WORKSPACE</div>
       <button className="workspace-switch"><span className="workspace-avatar">N</span><span>Northstar Commerce<small>Production · us-east-1</small></span><span className="chevron">⌄</span></button>
       <div className="nav-label">SIMULATOR</div>
@@ -105,7 +105,7 @@ function App() {
             <section className="panel timeline-panel" id="timeline"><div className="panel-heading compact"><div><div className="panel-title"><Icon name="clock" size={16} />Incident timeline</div><p>Deterministic event log</p></div><span className="timeline-count">{simulation.events.length}</span></div><div className="timeline-list">{simulation.events.slice(0, 5).map((event) => <div className="timeline-item" key={event.id}><span className={`timeline-marker ${event.type}`} /><div className="timeline-copy"><b>{event.title}</b><p>{event.description}</p><time>{event.time}</time></div></div>)}</div><button className="timeline-link" onClick={() => document.getElementById('incident')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>View incident analysis <Icon name="arrow" size={13} /></button></section>
           </aside>
         </div>
-        <footer className="page-footer"><span>AFTERSHOCK <i>·</i> LOCAL SIMULATOR</span><span><i />No external services connected</span></footer>
+        <footer className="page-footer"><span>CATALYX <i>·</i> LOCAL SIMULATOR</span><span><i />No external services connected</span></footer>
       </div>
     </main>
   </div>
