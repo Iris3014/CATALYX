@@ -67,13 +67,13 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	log.Printf("AFTERSHOCK API listening on :%s", port)
+	log.Printf("CATALYX API listening on :%s", port)
 	log.Fatal(server.ListenAndServe())
 }
 
 func (a *api) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"service": "aftershock-api",
+		"service": "catalyx-api",
 		"status":  "healthy",
 		"checkedAt": time.Now().UTC(),
 	})
