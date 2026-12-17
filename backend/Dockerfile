@@ -9,9 +9,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
 
 FROM alpine:3.21
-RUN addgroup -S aftershock && adduser -S aftershock -G aftershock
+RUN addgroup -S catalyx && adduser -S catalyx -G catalyx
 COPY --from=build /out/api /app/api
 COPY --from=build /out/worker /app/worker
-USER aftershock
+USER catalyx
 EXPOSE 8080 8081
-ENTRYPOINT ["/app/api"]
+CMD ["/app/api"]
