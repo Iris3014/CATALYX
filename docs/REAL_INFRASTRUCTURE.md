@@ -1,64 +1,39 @@
-# AFTERSHOCK: Real Local Infrastructure
+# CATALYX — Real Local Infrastructure
 
-This branch introduces the first real runtime foundation while preserving the existing React/Vite dashboard.
+This milestone connects the React dashboard to the first live local services without conflating real observations with the illustrative simulator.
 
-## Current architecture
+## Architecture
 
-- **API:** Go HTTP service on localhost:8080.
-- **Worker:** Separate Go HTTP service on the internal Docker network.
-- **Database:** PostgreSQL with a persistent Docker volume.
-- **Frontend:** Existing React/Vite application (unchanged in this milestone).
+- **API:** Go HTTP service published on `127.0.0.1:8080`.
+- **Worker:** Separate Go HTTP process on the private Docker network.
+- **Database:** PostgreSQL with a named Docker volume.
+- **Frontend:** React/Vite dashboard. Vite proxies `/api` requests to the local API.
 
-## What is real in this milestone
+## Live observations
 
-The API checks PostgreSQL using an actual database ping and checks the worker by making an HTTP request to its health endpoint. The `GET /api/v1/services` response is explicitly marked `source: live-probes`; it does not generate synthetic service metrics.
+The API checks PostgreSQL using `PingContext` and checks the worker by requesting its `/healthz` endpoint. `GET /api/v1/services` returns `source: live-probes`, an observation timestamp, and per-service status. The dashboard polls it every five seconds. If the API cannot be reached, the dashboard displays an offline message; it does not substitute simulated healthy values.
 
-Endpoints:
-
-- `GET /healthz` — API process liveness.
-- `GET /readyz` — readiness based on PostgreSQL and worker probes.
-- `GET /api/v1/services` — live PostgreSQL and worker health observations.
-
-## Run locally
-
-Requirements: Docker Desktop with Docker Compose, and Node.js/npm for the existing frontend.
-
-Start the infrastructure:
+## Run
 
 ```powershell
 docker compose up --build -d
-docker compose ps
-```
-
-Check live service observations:
-
-```powershell
-Invoke-RestMethod http://localhost:8080/api/v1/services
-```
-
-Start the existing frontend in a second terminal:
-
-```powershell
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/services
 npm.cmd install
 npm.cmd run dev
 ```
 
-Stop the stack:
+Run the frontend commands from a second terminal. Stop the containers with `docker compose down`. The PostgreSQL volume is retained unless deliberately removed with `docker compose down -v`.
 
-```powershell
-docker compose down
-```
+## Network and data boundaries
 
-The PostgreSQL data volume is retained by `docker compose down`. To intentionally remove local database data as well, use `docker compose down -v`.
+- Only the API is published to the host, and only on loopback.
+- PostgreSQL and the worker remain on the private Compose bridge network.
+- The containers do not mount the Docker socket and do not run host commands.
+- The frontend uses a same-origin Vite proxy during development.
+- No API keys, paid APIs, cloud accounts, or production systems are required.
+- Docker may download the official base images on the first build.
+- No automated fault injection or recovery is implemented.
 
-## Safety boundaries
+## Known limitations
 
-- Services are bound to the local Docker network.
-- The API is published only on 127.0.0.1:8080.
-- PostgreSQL and the worker are not published to the host.
-- This milestone does not mount the Docker socket or execute host commands.
-- Fault injection and automatic recovery are not implemented yet; they will be added behind explicit, bounded experiment controls.
-
-## Next milestone
-
-Add Toxiproxy and a controlled experiment API. Each experiment must have an allowlisted target, a maximum duration, an explicit stop/rollback action, and an auditable event record. The dashboard should display only observations returned by the live backend.
+The current API observes only the PostgreSQL and worker containers defined in this Compose project. It does not inspect arbitrary Windows processes, scan the network, infer a complete dependency graph, or collect CPU/memory/latency telemetry. The separate simulator remains an educational model and is labelled accordingly.
