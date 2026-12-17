@@ -1,24 +1,22 @@
-# AFTERSHOCK · Infrastructure Lab
+# CATALYX — Local Infrastructure Intelligence
 
-AFTERSHOCK is evolving from a browser-only infrastructure model into a locally running fault-injection and recovery lab. The existing React/Vite interface and deterministic learning scenarios are preserved while a Go backend and real containerized services are introduced incrementally.
+CATALYX is a local-first infrastructure monitoring and diagnostics project. It combines a Go API, a worker, PostgreSQL, Docker Compose, and a React interface. The dashboard displays actual health probes separately from an illustrative failure simulator.
 
-## Current implementation status
+## Current capabilities
 
-### Existing frontend
-- React, Vite, and `@xyflow/react` dependency topology.
-- Eight-component commerce-platform learning model.
-- Four deterministic example incidents and local recovery playbooks.
+### Live local monitoring
+- A Go API checks PostgreSQL with a real database ping.
+- The API checks the worker through its HTTP health endpoint.
+- `GET /api/v1/services` returns observations marked `source: live-probes`.
+- The React dashboard polls this endpoint every five seconds and shows connection failures instead of inventing healthy data.
+- Vite proxies API requests to the local Go API; no third-party service or API key is required.
 
-These browser scenarios are still illustrative; they are not yet connected to live infrastructure.
+### Learning simulator
+- An eight-node example dependency graph.
+- Four deterministic failure scenarios.
+- Dependency impact calculations and static local recovery playbooks.
 
-### Real local backend foundation
-- Go HTTP API on port 8080.
-- Separate Go worker with a real HTTP health endpoint.
-- PostgreSQL 17 running in Docker Compose with a persistent volume.
-- API probes PostgreSQL using a database ping and the worker using HTTP.
-- `GET /api/v1/services` reports observed service health with `source: live-probes`.
-
-Fault injection, telemetry collection, AI diagnosis, and automated recovery are planned milestones and are not claimed as implemented yet.
+The simulator is explicitly illustrative. Its events and topology are not observations from the live Docker services.
 
 ## Requirements
 
@@ -26,84 +24,80 @@ Fault injection, telemetry collection, AI diagnosis, and automated recovery are 
 - Node.js and npm
 - A modern browser
 
-## Start the local infrastructure
+## Run locally
 
-From the repository root:
+Start the local infrastructure from the repository root:
 
 ```powershell
 docker compose up --build -d
 docker compose ps
 ```
 
-Check actual backend observations:
+Check live observations:
 
 ```powershell
-Invoke-RestMethod http://localhost:8080/api/v1/services
+Invoke-RestMethod http://127.0.0.1:8080/api/v1/services
+Invoke-RestMethod http://127.0.0.1:8080/readyz
 ```
 
-Check API readiness:
-
-```powershell
-Invoke-RestMethod http://localhost:8080/readyz
-```
-
-Start the existing frontend in another terminal:
+Install frontend dependencies and start Vite in a second terminal:
 
 ```powershell
 npm.cmd install
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite.
-
-In PowerShell, use `npm.cmd` instead of `npm` if the npm script shim is blocked by execution policy.
+Open the local URL printed by Vite. The dashboard refreshes live service health automatically. If PowerShell blocks the npm script shim, use `npm.cmd` as shown.
 
 ## Backend endpoints
 
 - `GET /healthz` — API process liveness.
 - `GET /readyz` — readiness based on PostgreSQL and worker probes.
-- `GET /api/v1/services` — live PostgreSQL and worker health observations.
+- `GET /api/v1/services` — current PostgreSQL and worker observations.
 
-The API is bound to `127.0.0.1:8080`. PostgreSQL and the worker are reachable only on the private Compose network.
+The API is published only on `127.0.0.1:8080`. PostgreSQL and the worker are reachable only on the private Compose bridge network.
 
-## Stop the infrastructure
+## Stop the local services
 
 ```powershell
 docker compose down
 ```
 
-The PostgreSQL volume is retained. To intentionally delete local database data too, use `docker compose down -v`.
+The named PostgreSQL volume is retained. To intentionally delete the local database volume as well, run `docker compose down -v`. This permanently removes the database data stored in that volume.
 
-## Project map
+## Project structure
 
-- `src/App.jsx` — existing simulator interface and topology.
-- `src/simulation/engine.js` — existing deterministic browser simulation.
-- `src/simulation/advisor.js` — existing local recovery playbooks.
-- `backend/cmd/api/main.go` — Go API and live service probes.
+- `src/App.jsx` — live health panel and illustrative simulator interface.
+- `src/simulation/engine.js` — deterministic example failure scenarios.
+- `src/simulation/advisor.js` — static local recovery playbooks.
+- `backend/cmd/api/main.go` — Go API and live probes.
 - `backend/cmd/worker/main.go` — independent worker health endpoint.
-- `backend/Dockerfile` — multi-binary Go container build.
+- `backend/Dockerfile` — builds the API and worker binaries.
 - `docker-compose.yml` — local PostgreSQL, API, and worker services.
-- `docs/REAL_INFRASTRUCTURE.md` — backend architecture and safety boundaries.
+- `docs/REAL_INFRASTRUCTURE.md` — architecture and safety boundaries.
 
-## Roadmap
+## Validation commands
 
-1. Connect the dashboard to the live Go API and clearly distinguish observed state from illustrative scenarios.
-2. Add Toxiproxy and bounded, allowlisted fault experiments.
-3. Collect real metrics, traces, and logs using OpenTelemetry and Prometheus.
-4. Build evidence-based dependency impact and root-cause analysis.
-5. Add verified, controlled recovery actions and experiment reports.
-6. Add AI-generated explanations grounded in collected evidence.
+```powershell
+npm.cmd run build
+npm.cmd run lint
+npm.cmd test
+```
 
-## Safety
+## Safety boundaries
 
-This project is designed for an isolated local Docker environment. The current backend does not mount the Docker socket, run host commands, or expose PostgreSQL/worker ports to the host. Fault injection and automatic recovery are not implemented in this milestone.
+- The API is bound to loopback on the host.
+- PostgreSQL and the worker are not published to host ports.
+- The containers do not mount the Docker socket or execute host commands.
+- The application makes no third-party API calls and requires no API keys.
+- Docker may need internet access to download the official PostgreSQL and Go base images on the first build.
+- No production infrastructure is contacted or modified.
+- Fault injection, telemetry collection, and automated recovery are not implemented in this milestone.
 
-## Frontend commands
+## Next milestones
 
-```sh
-npm run dev
-npm run build
-npm run preview
-npm run lint
-npm test
-``
+1. Add explicitly selected local service targets with strict allowlisting and timeouts.
+2. Record health history and service dependency evidence.
+3. Add controlled failure experiments with duration limits and a reliable rollback path.
+4. Build impact analysis from observed dependencies rather than fictional topology.
+5. Add evidence-based diagnostics and exportable incident reports.
