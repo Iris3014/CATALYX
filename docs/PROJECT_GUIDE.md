@@ -6,21 +6,23 @@ CATALYX combines a local service-health monitor with a separate learning simulat
 
 ## Live local monitor
 
-The current Compose environment contains PostgreSQL, a Go worker, and a Go API. The API performs a PostgreSQL ping and an HTTP health request to the worker. The frontend polls `/api/v1/services` every five seconds through the Vite development proxy.
+The local Compose environment contains a Go API and a Go worker. The API checks the worker through its HTTP health endpoint. The frontend polls `/api/v1/services` every five seconds through the Vite development proxy.
 
-The live panel reports only the services returned by the API. When the backend is unreachable, it displays an offline state rather than fabricated service health.
+The live panel reports only the CATALYX worker health probe. It does not report Windows host metrics or the health of unrelated applications. If the backend is unreachable, the dashboard displays an offline state rather than fabricated service health.
 
 ## Illustrative simulator
 
-The simulator contains eight example components and four predefined scenarios. Its state is held in browser memory and resets on page refresh. Its topology, incidents, metrics, and recovery playbooks are illustrative; they are not derived from the live Docker service probes.
+The simulator contains eight example components and four predefined scenarios. Its state is held in browser memory and resets on page refresh. Its topology, incidents, metrics, and recovery playbooks are illustrative; they are not derived from the live worker health probe.
 
 ## Current boundaries
 
-- Live health checks cover only PostgreSQL and the worker in this local Compose stack.
-- No arbitrary host-process monitoring, network scanning, telemetry collection, or production integrations exist.
+- The only live service observation is the health of the CATALYX worker.
+- No PostgreSQL database is used.
+- No arbitrary host-process monitoring, network scanning, personal-file access, or production integrations exist.
 - The simulator does not inject real faults.
 - Recovery advice is static local text, not AI inference.
 - No external API keys or paid services are required.
+- The API is bound to loopback on the host; the worker is available only on the private Compose network.
 
 ## Development
 
@@ -32,4 +34,4 @@ npm.cmd run lint
 npm.cmd test
 ```
 
-Start the backend separately with `docker compose up --build -d` from the repository root.
+Start the backend separately with `docker compose up --build -d` from the repository root. Docker Engine must be running.
