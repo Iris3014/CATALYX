@@ -86,7 +86,7 @@ function LiveServicesPanel() {
     </div>
     {error ? <div className="live-empty"><span className="live-offline-dot" />{error}</div> : <div className="live-service-grid">
       {services.map((service) => <article className="live-service" key={service.name}>
-        <div className="live-service-top"><span className="live-service-name">{service.name === 'postgres' ? 'PostgreSQL' : service.name}</span><span className={`live-service-status ${service.status === 'healthy' ? 'healthy' : 'unhealthy'}`}><i />{service.status}</span></div>
+        <div className="live-service-top"><span className="live-service-name">{service.name}</span><span className={`live-service-status ${service.status === 'healthy' ? 'healthy' : 'unhealthy'}`}><i />{service.status}</span></div>
         <p>{service.status === 'healthy' ? 'Responding to a live health check.' : (service.detail || 'Health check failed.')}</p>
         <small>Checked {service.checkedAt ? new Date(service.checkedAt).toLocaleTimeString() : '—'}</small>
       </article>)}
