@@ -1,22 +1,24 @@
 # CATALYX — Local Infrastructure Intelligence
 
-CATALYX is a local-first infrastructure monitoring and diagnostics project. It combines a Go API, a worker, PostgreSQL, Docker Compose, and a React interface. The dashboard displays actual health probes separately from an illustrative failure simulator.
+CATALYX is a local-first infrastructure diagnostics project. It combines a Go API, a small Go worker, Docker Compose, and a React interface. The dashboard displays the health of the CATALYX worker separately from an illustrative failure simulator.
 
 ## Current capabilities
 
-### Live local monitoring
-- A Go API checks PostgreSQL with a real database ping.
-- The API checks the worker through its HTTP health endpoint.
-- `GET /api/v1/services` returns observations marked `source: live-probes`.
+### Local service health
+- A Go API checks the CATALYX worker through its HTTP health endpoint.
+- `GET /api/v1/services` returns the worker observation marked `source: live-probes`.
 - The React dashboard polls this endpoint every five seconds and shows connection failures instead of inventing healthy data.
-- Vite proxies API requests to the local Go API; no third-party service or API key is required.
+- The API is published only on `127.0.0.1:8080`; the worker is reachable only on the private Compose network.
+- No database, third-party API, API key, or cloud account is required.
+
+**What this does not monitor:** This version checks only the worker included with CATALYX. It does not yet collect Windows CPU, memory, disk, process, or network-traffic metrics, and it does not read personal files.
 
 ### Learning simulator
 - An eight-node example dependency graph.
 - Four deterministic failure scenarios.
 - Dependency impact calculations and static local recovery playbooks.
 
-The simulator is explicitly illustrative. Its events and topology are not observations from the live Docker services.
+The simulator is explicitly illustrative. Its events and topology are not observations from your computer or live infrastructure. Running a scenario changes only the in-app simulation.
 
 ## Requirements
 
@@ -26,14 +28,14 @@ The simulator is explicitly illustrative. Its events and topology are not observ
 
 ## Run locally
 
-Start the local infrastructure from the repository root:
+Start the local CATALYX services from the repository root:
 
 ```powershell
 docker compose up --build -d
 docker compose ps
 ```
 
-Check live observations:
+Check the local worker observation:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/api/v1/services
@@ -47,15 +49,13 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite. The dashboard refreshes live service health automatically. If PowerShell blocks the npm script shim, use `npm.cmd` as shown.
+Open the local URL printed by Vite. The dashboard refreshes worker health automatically. If PowerShell blocks the npm script shim, use `npm.cmd` as shown.
 
 ## Backend endpoints
 
 - `GET /healthz` — API process liveness.
-- `GET /readyz` — readiness based on PostgreSQL and worker probes.
-- `GET /api/v1/services` — current PostgreSQL and worker observations.
-
-The API is published only on `127.0.0.1:8080`. PostgreSQL and the worker are reachable only on the private Compose bridge network.
+- `GET /readyz` — readiness based on the CATALYX worker probe.
+- `GET /api/v1/services` — current CATALYX worker observation.
 
 ## Stop the local services
 
@@ -63,17 +63,17 @@ The API is published only on `127.0.0.1:8080`. PostgreSQL and the worker are rea
 docker compose down
 ```
 
-The named PostgreSQL volume is retained. To intentionally delete the local database volume as well, run `docker compose down -v`. This permanently removes the database data stored in that volume.
+This stops the containers. There is no database volume to manage.
 
 ## Project structure
 
-- `src/App.jsx` — live health panel and illustrative simulator interface.
+- `src/App.jsx` — live worker health panel and illustrative simulator interface.
 - `src/simulation/engine.js` — deterministic example failure scenarios.
 - `src/simulation/advisor.js` — static local recovery playbooks.
-- `backend/cmd/api/main.go` — Go API and live probes.
+- `backend/cmd/api/main.go` — Go API and worker health probe.
 - `backend/cmd/worker/main.go` — independent worker health endpoint.
 - `backend/Dockerfile` — builds the API and worker binaries.
-- `docker-compose.yml` — local PostgreSQL, API, and worker services.
+- `docker-compose.yml` — local API and worker services.
 - `docs/REAL_INFRASTRUCTURE.md` — architecture and safety boundaries.
 
 ## Validation commands
@@ -87,17 +87,17 @@ npm.cmd test
 ## Safety boundaries
 
 - The API is bound to loopback on the host.
-- PostgreSQL and the worker are not published to host ports.
+- The worker is not published to a host port and remains on the private Compose network.
 - The containers do not mount the Docker socket or execute host commands.
 - The application makes no third-party API calls and requires no API keys.
-- Docker may need internet access to download the official PostgreSQL and Go base images on the first build.
+- Docker may need internet access to download official container base images on the first build.
 - No production infrastructure is contacted or modified.
-- Fault injection, telemetry collection, and automated recovery are not implemented in this milestone.
+- No host telemetry collection, fault injection, or automated recovery is implemented in this milestone.
 
 ## Next milestones
 
-1. Add explicitly selected local service targets with strict allowlisting and timeouts.
-2. Record health history and service dependency evidence.
-3. Add controlled failure experiments with duration limits and a reliable rollback path.
+1. Add an opt-in Windows metrics collector with a clear list of collected fields and no personal-file access.
+2. Keep collection local and expose only explicitly selected metrics to the dashboard.
+3. Add health history and service dependency evidence.
 4. Build impact analysis from observed dependencies rather than fictional topology.
 5. Add evidence-based diagnostics and exportable incident reports.
