@@ -1,0 +1,42 @@
+services:
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["/app/worker"]
+    environment:
+      WORKER_PORT: "8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - catalyx-internal
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["/app/api"]
+    environment:
+      HTTP_PORT: "8080"
+      WORKER_URL: "http://worker:8081"
+    depends_on:
+      worker:
+        condition: service_healthy
+    ports:
+     - "127.0.0.1:8090:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - catalyx-internal
+
+networks:
+  catalyx-internal:
+    driver: bridge

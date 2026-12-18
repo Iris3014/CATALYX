@@ -11,3 +11,28 @@ button { cursor:pointer; }.sidebar { width:238px;min-width:238px;min-height:100v
 @media(max-width:1250px) { .sidebar{width:205px;min-width:205px}.page-wrap{padding:25px 22px 16px}.content-grid{grid-template-columns:minmax(0,1.5fr) minmax(275px,.9fr)}.infra-node{width:162px}.flow-canvas{height:410px} }
 @media(max-width:1000px) { .sidebar{width:64px;min-width:64px;padding:20px 9px 12px}.brand{padding:0 6px}.brand>span:last-child,.workspace-label,.workspace-switch,.nav-label,.side-nav a:not(.active),.sidebar-bottom .region-card,.profile>span:not(.profile-avatar){display:none}.side-nav{margin-top:36px}.side-nav a{justify-content:center;padding:0}.side-nav a.active{font-size:0}.side-nav a.active svg{width:19px;height:19px}.sidebar-bottom{display:flex;justify-content:center}.profile{border:0;padding:0}.page-wrap{padding-inline:17px}.content-grid{grid-template-columns:1fr}.right-column{grid-template-columns:1fr 1fr}.flow-canvas{height:430px} }
 @media(max-width:700px) { .sidebar{display:none}.topbar{height:50px;padding:0 15px}.page-wrap{padding:22px 13px 14px}.page-heading{align-items:flex-start;gap:12px}.page-heading h1{font-size:24px}.page-heading p{max-width:330px;font-size:11px;line-height:1.5}.heading-actions{flex-direction:column;align-items:flex-end}.incident-badge{font-size:7px}.metrics-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric-card{padding:11px}.metric-value{font-size:22px}.metric-trend{font-size:9px}.metric-card-wide .environment-value{font-size:11px}.scenario-bar{align-items:flex-start;flex-direction:column}.scenario-controls{width:100%}.scenario-controls select{min-width:0;flex:1}.scenario-controls .button{flex:0 0 auto}.panel-heading{align-items:flex-start;flex-direction:column}.topology-legend{padding-bottom:2px}.flow-canvas{height:390px}.infra-node{width:148px;min-height:96px;padding:8px}.right-column{grid-template-columns:1fr}.footer-hint{display:none!important}.page-footer{font-size:7px}.local-badge{font-size:8px}.topbar-right{gap:10px} }
+
+
+/* Live observations are visually separate from the illustrative simulator. */
+.live-monitor { margin-bottom: 14px; }
+.live-monitor-heading { min-height: 64px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px; border-bottom:1px solid #202a34; }
+.live-monitor-heading p { margin:5px 0 0; color:#788693; font-size:10px; }
+.live-source-tag { padding:3px 6px; border:1px solid #285344; border-radius:4px; color:#74d8b3; background:#14251f; font:8px 'DM Mono',monospace; letter-spacing:.5px; }
+.live-connection,.live-service-status { display:inline-flex; align-items:center; gap:6px; color:#70d5ad; font:8px 'DM Mono',monospace; text-transform:uppercase; }
+.live-connection i,.live-service-status i { width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+.live-connection.degraded,.live-service-status.unhealthy { color:#f2ad52; }
+.live-connection.offline { color:#fa777b; }
+.live-service-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 14px; }
+.live-service { min-width:0; padding:11px 12px; border:1px solid #26343d; border-radius:7px; background:#0e171b; }
+.live-service-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.live-service-name { color:#e1e8ed; font:600 11px 'Manrope',sans-serif; text-transform:capitalize; }
+.live-service p { min-height:15px; margin:8px 0 5px; color:#8997a1; font-size:9px; }
+.live-service small { color:#657582; font:8px 'DM Mono',monospace; }
+.live-empty { display:flex; align-items:center; gap:9px; padding:16px; color:#b7a2a2; font-size:10px; line-height:1.5; }
+.live-offline-dot { width:7px; height:7px; flex:0 0 auto; border-radius:50%; background:#fa777b; }
+.live-monitor-footer { display:flex; justify-content:space-between; gap:10px; padding:8px 14px; border-top:1px solid #202a34; color:#657582; font:8px 'DM Mono',monospace; }
+@media(max-width:700px) {
+  .live-monitor-heading { align-items:flex-start; }
+  .live-service-grid { grid-template-columns:1fr; }
+  .live-monitor-footer { flex-direction:column; }
+}
