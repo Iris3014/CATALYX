@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"log"
@@ -10,8 +9,6 @@ import (
 	"os"
 	"strings"
 	"time"
-
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type serviceStatus struct {
@@ -22,34 +19,21 @@ type serviceStatus struct {
 }
 
 type servicesResponse struct {
-	Source    string          `json:"source"`
-	ObservedAt time.Time      `json:"observedAt"`
-	Services  []serviceStatus `json:"services"`
+	Source     string          `json:"source"`
+	ObservedAt time.Time       `json:"observedAt"`
+	Services   []serviceStatus `json:"services"`
 }
 
 type api struct {
-	db         *sql.DB
 	workerURL  string
 	httpClient *http.Client
 }
 
 func main() {
 	port := env("HTTP_PORT", "8080")
-	databaseURL := env("DATABASE_URL", "")
 	workerURL := env("WORKER_URL", "http://worker:8081")
 
-	if databaseURL == "" {
-		log.Fatal("DATABASE_URL is required")
-	}
-
-	db, err := sql.Open("pgx", databaseURL)
-	if err != nil {
-		log.Fatalf("open database configuration: %v", err)
-	}
-	defer db.Close()
-
 	app := &api{
-		db:        db,
 		workerURL: strings.TrimRight(workerURL, "/"),
 		httpClient: &http.Client{
 			Timeout: 1500 * time.Millisecond,
@@ -73,8 +57,8 @@ func main() {
 
 func (a *api) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"service": "catalyx-api",
-		"status":  "healthy",
+		"service":   "catalyx-api",
+		"status":    "healthy",
 		"checkedAt": time.Now().UTC(),
 	})
 }
@@ -82,14 +66,6 @@ func (a *api) health(w http.ResponseWriter, _ *http.Request) {
 func (a *api) ready(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
-
-	if err := a.db.PingContext(ctx); err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"status": "not_ready",
-			"reason": "database_unavailable",
-		})
-		return
-	}
 
 	if err := a.probeWorker(ctx); err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
@@ -107,16 +83,6 @@ func (a *api) services(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
 
-	dbStatus := serviceStatus{
-		Name:      "postgres",
-		Status:    "healthy",
-		CheckedAt: time.Now().UTC(),
-	}
-	if err := a.db.PingContext(ctx); err != nil {
-		dbStatus.Status = "unhealthy"
-		dbStatus.Detail = "Database ping failed"
-	}
-
 	workerStatus := serviceStatus{
 		Name:      "worker",
 		Status:    "healthy",
@@ -128,14 +94,14 @@ func (a *api) services(w http.ResponseWriter, r *http.Request) {
 	}
 
 	statusCode := http.StatusOK
-	if dbStatus.Status != "healthy" || workerStatus.Status != "healthy" {
+	if workerStatus.Status != "healthy" {
 		statusCode = http.StatusServiceUnavailable
 	}
 
 	writeJSON(w, statusCode, servicesResponse{
 		Source:     "live-probes",
 		ObservedAt: now,
-		Services:   []serviceStatus{dbStatus, workerStatus},
+		Services:   []serviceStatus{workerStatus},
 	})
 }
 
