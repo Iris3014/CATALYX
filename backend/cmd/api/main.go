@@ -1,0 +1,154 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+)
+
+type serviceStatus struct {
+	Name      string    `json:"name"`
+	Status    string    `json:"status"`
+	CheckedAt time.Time `json:"checkedAt"`
+	Detail    string    `json:"detail,omitempty"`
+}
+
+type servicesResponse struct {
+	Source     string          `json:"source"`
+	ObservedAt time.Time       `json:"observedAt"`
+	Services   []serviceStatus `json:"services"`
+}
+
+type api struct {
+	workerURL  string
+	httpClient *http.Client
+}
+
+func main() {
+	port := env("HTTP_PORT", "8080")
+	workerURL := env("WORKER_URL", "http://worker:8081")
+
+	app := &api{
+		workerURL: strings.TrimRight(workerURL, "/"),
+		httpClient: &http.Client{
+			Timeout: 1500 * time.Millisecond,
+		},
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", app.health)
+	mux.HandleFunc("GET /readyz", app.ready)
+	mux.HandleFunc("GET /api/v1/services", app.services)
+
+	server := &http.Server{
+		Addr:              ":" + port,
+		Handler:           withCORS(mux),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	log.Printf("CATALYX API listening on :%s", port)
+	log.Fatal(server.ListenAndServe())
+}
+
+func (a *api) health(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"service":   "catalyx-api",
+		"status":    "healthy",
+		"checkedAt": time.Now().UTC(),
+	})
+}
+
+func (a *api) ready(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	if err := a.probeWorker(ctx); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+			"status": "not_ready",
+			"reason": "worker_unavailable",
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
+}
+
+func (a *api) services(w http.ResponseWriter, r *http.Request) {
+	now := time.Now().UTC()
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+
+	workerStatus := serviceStatus{
+		Name:      "worker",
+		Status:    "healthy",
+		CheckedAt: time.Now().UTC(),
+	}
+	if err := a.probeWorker(ctx); err != nil {
+		workerStatus.Status = "unhealthy"
+		workerStatus.Detail = "Worker health endpoint did not respond successfully"
+	}
+
+	statusCode := http.StatusOK
+	if workerStatus.Status != "healthy" {
+		statusCode = http.StatusServiceUnavailable
+	}
+
+	writeJSON(w, statusCode, servicesResponse{
+		Source:     "live-probes",
+		ObservedAt: now,
+		Services:   []serviceStatus{workerStatus},
+	})
+}
+
+func (a *api) probeWorker(ctx context.Context) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.workerURL+"/healthz", nil)
+	if err != nil {
+		return err
+	}
+
+	resp, err := a.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return errors.New("worker health check returned non-200")
+	}
+	return nil
+}
+
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin == "http://localhost:5173" || origin == "http://127.0.0.1:5173" {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func env(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
